@@ -1,0 +1,7 @@
+[07-Dec-2026 17:18:51 UTC] PHP Fatal error:  Uncaught RuntimeException: Composer detected issues in your platform: Your Composer dependencies require a PHP version ">= 8.4.1". You are running 8.3.37. in /home/u248377748/domains/famous-olivedrab-cobra-62.hostingersite.com/public_html/vendor/composer/platform_check.php:22
+Stack trace:
+#0 /home/u248377748/domains/famous-olivedrab-cobra-62.hostingersite.com/public_html/vendor/composer/autoload_real.php(25): require()
+#1 /home/u248377748/domains/famous-olivedrab-cobra-62.hostingersite.com/public_html/vendor/autoload.php(22): ComposerAutoloaderInitcda2add6397422fb1a2eb5b9207f1575::getLoader()
+#2 /home/u248377748/domains/famous-olivedrab-cobra-62.hostingersite.com/public_html/artisan(10): require('/home/u24837774...')
+#3 {main}
+  thrown in /home/u248377748/domains/famous-olivedrab-cobra-62.hostingersite.com/public_html/vendor/composer/platform_check.php on line 22
