@@ -23,6 +23,8 @@ class AdEntryFactory extends Factory
             'url' => null,
             'budget' => 50,
             'spent' => 50,
+            'exchange_rate' => 4.85,
+            'status' => AdEntry::STATUS_COMPLETED,
             'period_from' => $from,
             'period_to' => $from->copy()->addDays(5),
             'note' => null,

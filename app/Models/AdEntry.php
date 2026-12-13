@@ -12,8 +12,32 @@ class AdEntry extends Model
     /** @use HasFactory<\Database\Factories\AdEntryFactory> */
     use HasFactory;
 
+    public const STATUS_ACTIVE = 'active';
+
+    public const STATUS_COMPLETED = 'completed';
+
+    public const STATUS_PAUSED = 'paused';
+
+    public const STATUS_CANCELLED = 'cancelled';
+
+    /** @var array<string, string> */
+    public const STATUSES = [
+        self::STATUS_ACTIVE => 'نشط',
+        self::STATUS_COMPLETED => 'مكتمل',
+        self::STATUS_PAUSED => 'متوقف',
+        self::STATUS_CANCELLED => 'ملغي',
+    ];
+
+    /** @var array<string, string> */
+    public const STATUS_TONES = [
+        self::STATUS_ACTIVE => 'badge-blue',
+        self::STATUS_COMPLETED => 'badge-green',
+        self::STATUS_PAUSED => 'badge-amber',
+        self::STATUS_CANCELLED => 'badge-red',
+    ];
+
     protected $fillable = [
-        'brand_id', 'title', 'url', 'budget', 'spent', 'period_from', 'period_to', 'note',
+        'brand_id', 'title', 'url', 'budget', 'spent', 'exchange_rate', 'period_from', 'period_to', 'note', 'status',
     ];
 
     protected function casts(): array
@@ -21,6 +45,7 @@ class AdEntry extends Model
         return [
             'budget' => 'decimal:2',
             'spent' => 'decimal:2',
+            'exchange_rate' => 'decimal:4',
             'period_from' => 'date',
             'period_to' => 'date',
         ];
@@ -51,9 +76,40 @@ class AdEntry extends Model
         });
     }
 
+    public function scopeStatus(Builder $query, ?string $status): Builder
+    {
+        return $query->when($status, fn (Builder $q) => $q->where('status', $status));
+    }
+
+    /** Exchange rate locked in when the ad was created. */
+    public function rate(): float
+    {
+        return (float) ($this->exchange_rate ?: Setting::exchangeRate());
+    }
+
+    public function spentLyd(): float
+    {
+        return round((float) $this->spent * $this->rate(), 2);
+    }
+
+    public function budgetLyd(): float
+    {
+        return round((float) $this->budget * $this->rate(), 2);
+    }
+
+    public function getStatusLabelAttribute(): string
+    {
+        return __(self::STATUSES[$this->status] ?? self::STATUSES[self::STATUS_ACTIVE]);
+    }
+
+    public function getStatusToneAttribute(): string
+    {
+        return self::STATUS_TONES[$this->status] ?? 'badge-gray';
+    }
+
     public function getLabelAttribute(): string
     {
-        return $this->title ?: ($this->url ? 'رابط إعلان' : 'إعلان ممول');
+        return $this->title ?: ($this->url ? __('رابط إعلان') : __('إعلان ممول'));
     }
 
     public function getPeriodLabelAttribute(): string

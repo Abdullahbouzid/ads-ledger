@@ -16,9 +16,11 @@ class PaymentFactory extends Factory
     {
         return [
             'brand_id' => null,
+            'treasury_id' => null,
             'label' => 'دفعة أولى',
             'amount' => 100,
             'currency' => 'USD',
+            'exchange_rate' => 4.85,
             'paid_at' => now()->toDateString(),
             'note' => null,
         ];

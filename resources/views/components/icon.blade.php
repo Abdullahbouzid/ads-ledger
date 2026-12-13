@@ -79,6 +79,25 @@
         @case('menu')
             <path d="M4 6h16M4 12h16M4 18h16" />
             @break
+        @case('bank')
+            <path d="M3 10h18M5 10V20M9.5 10V20M14.5 10V20M19 10V20M3 20h18" />
+            <path d="m12 3 9 5H3l9-5Z" />
+            @break
+        @case('box')
+            <path d="M21 8 12 3 3 8v8l9 5 9-5V8Z" />
+            <path d="m3 8 9 5 9-5M12 13v8" />
+            @break
+        @case('moon')
+            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
+            @break
+        @case('sun')
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4" />
+            @break
+        @case('language')
+            <circle cx="12" cy="12" r="9" />
+            <path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z" />
+            @break
         @default
             <circle cx="12" cy="12" r="9" />
     @endswitch

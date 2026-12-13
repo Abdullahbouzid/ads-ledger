@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AdEntry;
 use App\Models\Payment;
 use App\Models\Setting;
+use App\Models\Treasury;
 use App\Support\Format;
 use App\Support\Totals;
 use Illuminate\Support\Carbon;
@@ -12,7 +13,7 @@ use Illuminate\Support\Collection;
 
 class Ledger
 {
-    public function rate(): int
+    public function rate(): float
     {
         return Setting::exchangeRate();
     }
@@ -22,28 +23,30 @@ class Ledger
      */
     public function totals(?int $brandId = null, ?string $from = null, ?string $to = null): Totals
     {
+        $rate = $this->rate();
+
         $entry = AdEntry::query()
             ->when($brandId, fn ($query) => $query->where('brand_id', $brandId))
             ->between($from, $to)
-            ->selectRaw('COALESCE(SUM(budget), 0) as budget, COALESCE(SUM(spent), 0) as spent, COUNT(*) as entries')
+            ->selectRaw('COALESCE(SUM(budget), 0) as budget')
+            ->selectRaw('COALESCE(SUM(spent), 0) as spent')
+            ->selectRaw('COALESCE(SUM(ROUND(budget * COALESCE(exchange_rate, ?), 2)), 0) as budget_lyd', [$rate])
+            ->selectRaw('COALESCE(SUM(ROUND(spent * COALESCE(exchange_rate, ?), 2)), 0) as spent_lyd', [$rate])
+            ->selectRaw('COUNT(*) as entries')
             ->toBase()
             ->first();
 
-        $payment = Payment::query()
-            ->when($brandId, fn ($query) => $query->where('brand_id', $brandId))
-            ->between($from, $to)
-            ->selectRaw("COALESCE(SUM(CASE WHEN currency = 'USD' THEN amount ELSE 0 END), 0) as usd")
-            ->selectRaw("COALESCE(SUM(CASE WHEN currency = 'IQD' THEN amount ELSE 0 END), 0) as iqd")
-            ->toBase()
-            ->first();
+        $payment = $this->paymentTotals($brandId, $from, $to, $rate);
 
         return new Totals(
             budget: (float) $entry->budget,
             spent: (float) $entry->spent,
+            budgetLyd: (float) $entry->budget_lyd,
+            spentLyd: (float) $entry->spent_lyd,
             paidUsd: (float) $payment->usd,
-            paidIqd: (float) $payment->iqd,
+            paidLyd: (float) $payment->lyd,
             entries: (int) $entry->entries,
-            rate: $this->rate(),
+            rate: $rate,
         );
     }
 
@@ -58,7 +61,12 @@ class Ledger
 
         $entries = AdEntry::query()
             ->between($from, $to)
-            ->selectRaw('brand_id, COALESCE(SUM(budget), 0) as budget, COALESCE(SUM(spent), 0) as spent, COUNT(*) as entries')
+            ->selectRaw('brand_id')
+            ->selectRaw('COALESCE(SUM(budget), 0) as budget')
+            ->selectRaw('COALESCE(SUM(spent), 0) as spent')
+            ->selectRaw('COALESCE(SUM(ROUND(budget * COALESCE(exchange_rate, ?), 2)), 0) as budget_lyd', [$rate])
+            ->selectRaw('COALESCE(SUM(ROUND(spent * COALESCE(exchange_rate, ?), 2)), 0) as spent_lyd', [$rate])
+            ->selectRaw('COUNT(*) as entries')
             ->groupBy('brand_id')
             ->toBase()
             ->get()
@@ -67,8 +75,8 @@ class Ledger
         $payments = Payment::query()
             ->between($from, $to)
             ->selectRaw('brand_id')
-            ->selectRaw("COALESCE(SUM(CASE WHEN currency = 'USD' THEN amount ELSE 0 END), 0) as usd")
-            ->selectRaw("COALESCE(SUM(CASE WHEN currency = 'IQD' THEN amount ELSE 0 END), 0) as iqd")
+            ->selectRaw("COALESCE(SUM(ROUND(CASE WHEN currency = 'USD' THEN amount ELSE amount / COALESCE(NULLIF(exchange_rate, 0), ?) END, 2)), 0) as usd", [$rate])
+            ->selectRaw("COALESCE(SUM(ROUND(CASE WHEN currency = 'LYD' THEN amount ELSE amount * COALESCE(NULLIF(exchange_rate, 0), ?) END, 2)), 0) as lyd", [$rate])
             ->groupBy('brand_id')
             ->toBase()
             ->get()
@@ -84,12 +92,34 @@ class Ledger
                 return [(int) $brandId => new Totals(
                     budget: (float) ($entry->budget ?? 0),
                     spent: (float) ($entry->spent ?? 0),
+                    budgetLyd: (float) ($entry->budget_lyd ?? 0),
+                    spentLyd: (float) ($entry->spent_lyd ?? 0),
                     paidUsd: (float) ($payment->usd ?? 0),
-                    paidIqd: (float) ($payment->iqd ?? 0),
+                    paidLyd: (float) ($payment->lyd ?? 0),
                     entries: (int) ($entry->entries ?? 0),
                     rate: $rate,
                 )];
             });
+    }
+
+    /**
+     * Cash boxes with their collected payments.
+     *
+     * @return Collection<int, array{treasury: Treasury, payments: int, usd: float, lyd: float, balance: float}>
+     */
+    public function treasuries(): Collection
+    {
+        return Treasury::query()
+            ->ordered()
+            ->with(['payments' => fn ($query) => $query->orderByDesc('paid_at')])
+            ->get()
+            ->map(fn (Treasury $treasury) => [
+                'treasury' => $treasury,
+                'payments' => $treasury->payments->count(),
+                'usd' => $treasury->totalUsd(),
+                'lyd' => $treasury->totalLyd(),
+                'balance' => $treasury->balanceLyd(),
+            ]);
     }
 
     /**
@@ -120,7 +150,7 @@ class Ledger
     }
 
     /**
-     * @return array<int, array{label: string, total: float}>
+     * @return array<int, array{label: string, short: string, total: float}>
      */
     public function monthlyChart(int $months = 6, ?int $brandId = null): array
     {
@@ -132,5 +162,16 @@ class Ledger
             ])
             ->values()
             ->all();
+    }
+
+    private function paymentTotals(?int $brandId, ?string $from, ?string $to, float $rate): object
+    {
+        return Payment::query()
+            ->when($brandId, fn ($query) => $query->where('brand_id', $brandId))
+            ->between($from, $to)
+            ->selectRaw("COALESCE(SUM(ROUND(CASE WHEN currency = 'USD' THEN amount ELSE amount / COALESCE(NULLIF(exchange_rate, 0), ?) END, 2)), 0) as usd", [$rate])
+            ->selectRaw("COALESCE(SUM(ROUND(CASE WHEN currency = 'LYD' THEN amount ELSE amount * COALESCE(NULLIF(exchange_rate, 0), ?) END, 2)), 0) as lyd", [$rate])
+            ->toBase()
+            ->first();
     }
 }

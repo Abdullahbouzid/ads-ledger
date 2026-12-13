@@ -13,6 +13,8 @@ class Setting extends Model
 
     public const CURRENCY_LABEL = 'currency_label';
 
+    public const DEFAULT_RATE = 4.85;
+
     protected $primaryKey = 'key';
 
     public $incrementing = false;
@@ -47,9 +49,9 @@ class Setting extends Model
         static::query()->updateOrCreate(['key' => $key], ['value' => $value]);
     }
 
-    public static function exchangeRate(): int
+    public static function exchangeRate(): float
     {
-        return max(1, (int) static::get(self::EXCHANGE_RATE, 1320));
+        return max(0.0001, (float) static::get(self::EXCHANGE_RATE, self::DEFAULT_RATE));
     }
 
     public static function companyName(): string

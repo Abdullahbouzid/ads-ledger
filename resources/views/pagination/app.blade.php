@@ -1,9 +1,9 @@
 @if ($paginator->hasPages())
     <nav class="pagination">
         @if ($paginator->onFirstPage())
-            <span class="disabled"><span class="page-link">السابق</span></span>
+            <span class="disabled"><span class="page-link">{{ __('السابق') }}</span></span>
         @else
-            <a class="page-link" href="{{ $paginator->previousPageUrl() }}" rel="prev">السابق</a>
+            <a class="page-link" href="{{ $paginator->previousPageUrl() }}" rel="prev">{{ __('السابق') }}</a>
         @endif
 
         @foreach ($elements as $element)
@@ -23,13 +23,13 @@
         @endforeach
 
         @if ($paginator->hasMorePages())
-            <a class="page-link" href="{{ $paginator->nextPageUrl() }}" rel="next">التالي</a>
+            <a class="page-link" href="{{ $paginator->nextPageUrl() }}" rel="next">{{ __('التالي') }}</a>
         @else
-            <span class="disabled"><span class="page-link">التالي</span></span>
+            <span class="disabled"><span class="page-link">{{ __('التالي') }}</span></span>
         @endif
 
         <span class="info">
-            عرض {{ $paginator->firstItem() }}–{{ $paginator->lastItem() }} من {{ $paginator->total() }}
+            {{ __('عرض :from–:to من :total', ['from' => $paginator->firstItem(), 'to' => $paginator->lastItem(), 'total' => $paginator->total()]) }}
         </span>
     </nav>
 @endif
