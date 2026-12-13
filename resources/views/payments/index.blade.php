@@ -1,39 +1,41 @@
 @extends('layouts.app')
 
-@section('title', 'الدفعات')
-@section('subtitle', 'الدفعات المستلمة من العملاء')
+@section('title', __('الدفعات'))
+@section('subtitle', __('الدفعات المستلمة من العملاء'))
 
 @section('content')
     <div class="page-head">
         <div>
-            <div class="page-title">الدفعات</div>
-            <div class="page-sub">{{ num($payments->total()) }} دفعة مسجلة</div>
+            <div class="page-title">{{ __('الدفعات') }}</div>
+            <div class="page-sub">{{ __(':count دفعة مسجلة', ['count' => num($payments->total())]) }}</div>
         </div>
         <div class="actions">
-            <a class="btn btn-ghost" href="{{ route('export.payments') }}"><x-icon name="download" /> تصدير CSV</a>
-            <a class="btn btn-primary" href="{{ route('payments.create') }}"><x-icon name="plus" /> دفعة جديدة</a>
+            <a class="btn btn-ghost" href="{{ route('export.payments') }}"><x-icon name="download" /> {{ __('تصدير CSV') }}</a>
+            <a class="btn btn-primary" href="{{ route('payments.create') }}"><x-icon name="plus" /> {{ __('دفعة جديدة') }}</a>
         </div>
     </div>
 
     <div class="stats">
         <div class="stat tone-green">
             <div class="stat-icon"><x-icon name="wallet" /></div>
-            <div class="stat-label">إجمالي المدفوعات</div>
+            <div class="stat-label">{{ __('إجمالي المدفوعات') }}</div>
             <div class="stat-value">{{ usd($totals->paid()) }}</div>
-            <div class="stat-hint">محوّلة إلى الدولار</div>
+            <div class="stat-hint">{{ lyd($totals->paidInLyd()) }}</div>
         </div>
         <div class="stat">
-            <div class="stat-label">مدفوع بالدولار</div>
+            <div class="stat-label">{{ __('مدفوع بالدولار') }}</div>
             <div class="stat-value">{{ usd($totals->paidUsd) }}</div>
+            <div class="stat-hint">{{ __('قبل التحويل') }}</div>
         </div>
         <div class="stat tone-amber">
-            <div class="stat-label">مدفوع بالدينار</div>
-            <div class="stat-value">{{ iqd($totals->paidIqd) }}</div>
+            <div class="stat-label">{{ __('مدفوع بالدينار') }}</div>
+            <div class="stat-value">{{ lyd($totals->paidLyd) }}</div>
+            <div class="stat-hint">{{ __('د.ل') }}</div>
         </div>
         <div class="stat {{ $totals->isSettled() ? 'tone-green' : 'tone-red' }}">
-            <div class="stat-label">المتبقي على العميل</div>
+            <div class="stat-label">{{ __('المتبقي على العميل') }}</div>
             <div class="stat-value">{{ usd($totals->remainingUsd()) }}</div>
-            <div class="stat-hint">{{ iqd($totals->remainingIqd()) }}</div>
+            <div class="stat-hint">{{ lyd($totals->remainingLyd()) }}</div>
         </div>
     </div>
 
@@ -41,23 +43,34 @@
         <div class="card-body">
             <form method="GET" action="{{ route('payments.index') }}" class="filter-bar">
                 <div class="field">
-                    <label class="label" for="brand">النطاق</label>
-                    <select class="select" id="brand" name="brand">
-                        <option value="">كل الدفعات</option>
-                        <option value="general" @selected(($filters['brand'] ?? null) === 'general')>الحساب العام فقط</option>
+                    <label class="label" for="treasury">{{ __('الخزينة') }}</label>
+                    <select class="select" id="treasury" name="treasury">
+                        <option value="">{{ __('كل الخزائن') }}</option>
+                        @foreach ($treasuries as $treasury)
+                            <option value="{{ $treasury->id }}" @selected((int) ($filters['treasury'] ?? 0) === $treasury->id)>
+                                {{ $treasury->name }}
+                            </option>
+                        @endforeach
                     </select>
                 </div>
                 <div class="field">
-                    <label class="label" for="from">من تاريخ</label>
+                    <label class="label" for="brand">{{ __('النطاق') }}</label>
+                    <select class="select" id="brand" name="brand">
+                        <option value="">{{ __('كل الدفعات') }}</option>
+                        <option value="general" @selected(($filters['brand'] ?? null) === 'general')>{{ __('الحساب العام فقط') }}</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label class="label" for="from">{{ __('من تاريخ') }}</label>
                     <input class="input num" type="date" id="from" name="from" value="{{ $filters['from'] ?? null }}">
                 </div>
                 <div class="field">
-                    <label class="label" for="to">إلى تاريخ</label>
+                    <label class="label" for="to">{{ __('إلى تاريخ') }}</label>
                     <input class="input num" type="date" id="to" name="to" value="{{ $filters['to'] ?? null }}">
                 </div>
-                <button class="btn btn-primary" type="submit"><x-icon name="filter" /> تصفية</button>
+                <button class="btn btn-primary" type="submit"><x-icon name="filter" /> {{ __('تصفية') }}</button>
                 @if (array_filter($filters))
-                    <a class="btn btn-ghost" href="{{ route('payments.index') }}">إعادة تعيين</a>
+                    <a class="btn btn-ghost" href="{{ route('payments.index') }}">{{ __('إعادة تعيين') }}</a>
                 @endif
             </form>
         </div>
@@ -67,20 +80,23 @@
         <div class="card-body tight">
             @if ($payments->isEmpty())
                 <div class="empty">
-                    <strong>لا دفعات</strong>
-                    سجّل الدفعة الأولى للعميل لتبدأ بمتابعة المتبقي.
+                    <strong>{{ __('لا دفعات') }}</strong>
+                    {{ __('سجّل الدفعة الأولى للعميل لتبدأ بمتابعة المتبقي.') }}
                 </div>
             @else
                 <div class="table-wrap">
                     <table class="table">
                         <thead>
                             <tr>
-                                <th>الدفعة</th>
-                                <th>الصفحة</th>
-                                <th>المبلغ</th>
-                                <th>بالدولار</th>
-                                <th>التاريخ</th>
-                                <th>ملاحظات</th>
+                                <th>{{ __('الدفعة') }}</th>
+                                <th>{{ __('الصفحة') }}</th>
+                                <th>{{ __('الخزينة') }}</th>
+                                <th>{{ __('المبلغ') }}</th>
+                                <th class="col-rate">{{ __('سعر الصرف') }}</th>
+                                <th>{{ __('بالدولار') }}</th>
+                                <th>{{ __('بالدينار') }}</th>
+                                <th>{{ __('التاريخ') }}</th>
+                                <th>{{ __('ملاحظات') }}</th>
                                 <th></th>
                             </tr>
                         </thead>
@@ -88,11 +104,14 @@
                             @foreach ($payments as $payment)
                                 <tr>
                                     <td><span class="badge badge-blue">{{ $payment->label }}</span></td>
-                                    <td>{{ $payment->brand?->name ?? 'الحساب العام' }}</td>
+                                    <td>{{ $payment->brand?->name ?? __('الحساب العام') }}</td>
+                                    <td class="muted small">{{ $payment->treasury?->name ?? '—' }}</td>
                                     <td class="money">
-                                        {{ $payment->currency === 'IQD' ? iqd($payment->amount) : usd($payment->amount) }}
+                                        {{ $payment->currency === 'LYD' ? lyd($payment->amount) : usd($payment->amount) }}
                                     </td>
-                                    <td class="money muted">{{ usd($payment->usdAmount($totals->rate)) }}</td>
+                                    <td class="num muted col-rate">{{ rate_label($payment->rate()) }}</td>
+                                    <td class="money muted">{{ usd($payment->usdAmount()) }}</td>
+                                    <td class="money">{{ lyd($payment->lydAmount()) }}</td>
                                     <td class="nowrap muted">{{ $payment->paid_at?->format('d/m/Y') }}</td>
                                     <td class="muted small">{{ $payment->note }}</td>
                                     <td class="actions">
@@ -100,7 +119,7 @@
                                             <x-icon name="edit" />
                                         </a>
                                         <form method="POST" action="{{ route('payments.destroy', $payment) }}"
-                                              onsubmit="return confirm('حذف هذه الدفعة؟')">
+                                              onsubmit="return confirm('{{ __('حذف هذه الدفعة؟') }}')">
                                             @csrf
                                             @method('DELETE')
                                             <button class="btn btn-icon danger" type="submit"><x-icon name="trash" /></button>
@@ -111,9 +130,10 @@
                         </tbody>
                         <tfoot>
                             <tr>
-                                <td colspan="2">الإجمالي</td>
-                                <td class="money">{{ usd($payments->getCollection()->sum(fn ($p) => $p->usdAmount($totals->rate))) }}</td>
-                                <td colspan="4"></td>
+                                <td colspan="5">{{ __('إجمالي المعروض') }}</td>
+                                <td class="money">{{ usd($payments->getCollection()->sum(fn ($p) => $p->usdAmount())) }}</td>
+                                <td class="money">{{ lyd($payments->getCollection()->sum(fn ($p) => $p->lydAmount())) }}</td>
+                                <td colspan="3"></td>
                             </tr>
                         </tfoot>
                     </table>

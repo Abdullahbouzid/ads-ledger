@@ -17,7 +17,7 @@ class DatabaseSeeder extends Seeder
         );
 
         Setting::put(Setting::COMPANY_NAME, 'وكالة الإعلانات');
-        Setting::put(Setting::EXCHANGE_RATE, '1320');
+        Setting::put(Setting::EXCHANGE_RATE, (string) Setting::DEFAULT_RATE);
 
         $this->call(LedgerSeeder::class);
     }

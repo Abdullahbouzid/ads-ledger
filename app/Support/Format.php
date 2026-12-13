@@ -14,9 +14,9 @@ class Format
         return number_format((float) $value, 2).'$';
     }
 
-    public static function iqd(float|int|string|null $value): string
+    public static function lyd(float|int|string|null $value, int $decimals = 2): string
     {
-        return number_format((float) $value, 0).' د.ع';
+        return number_format((float) $value, $decimals).' '.__('د.ل');
     }
 
     public static function number(float|int|string|null $value, int $decimals = 0): string
@@ -24,9 +24,16 @@ class Format
         return number_format((float) $value, $decimals);
     }
 
+    public static function rate(float|int|string|null $value): string
+    {
+        $value = (float) $value;
+
+        return rtrim(rtrim(number_format($value, 4, '.', ','), '0'), '.');
+    }
+
     public static function month(int $month): string
     {
-        return self::MONTHS[$month] ?? '';
+        return __(self::MONTHS[$month] ?? '');
     }
 
     public static function monthKey(string $key): string

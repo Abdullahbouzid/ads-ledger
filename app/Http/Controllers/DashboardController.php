@@ -32,11 +32,12 @@ class DashboardController extends Controller
             'brands' => $brands,
             'byBrand' => $byBrand,
             'totals' => $totals,
+            'treasuries' => $ledger->treasuries(),
             'from' => $from,
             'to' => $to,
             'chart' => $ledger->monthlyChart(6),
             'recentPayments' => Payment::query()
-                ->with('brand')
+                ->with(['brand', 'treasury'])
                 ->latest('paid_at')
                 ->latest('id')
                 ->limit(5)

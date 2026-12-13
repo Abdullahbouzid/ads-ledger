@@ -49,14 +49,14 @@ class DashboardReportExportTest extends TestCase
 
     public function test_the_settings_page_updates_the_exchange_rate(): void
     {
-        $this->get('/settings')->assertOk()->assertSee('1320');
+        $this->get('/settings')->assertOk()->assertSee('4.85');
 
         $this->put('/settings', [
             'company_name' => 'وكالة الإعلانات',
-            'exchange_rate' => 1450,
+            'exchange_rate' => 1450.5,
         ])->assertRedirect(route('settings.edit'));
 
-        $this->assertSame(1450, Setting::exchangeRate());
+        $this->assertSame(1450.5, Setting::exchangeRate());
     }
 
     public function test_the_exchange_rate_must_be_a_positive_number(): void

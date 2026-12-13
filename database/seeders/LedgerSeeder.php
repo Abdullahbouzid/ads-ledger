@@ -5,6 +5,8 @@ namespace Database\Seeders;
 use App\Models\AdEntry;
 use App\Models\Brand;
 use App\Models\Payment;
+use App\Models\Setting;
+use App\Models\Treasury;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 
@@ -20,11 +22,17 @@ class LedgerSeeder extends Seeder
 {
     private int $year = 2025;
 
+    private float $rate = Setting::DEFAULT_RATE;
+
     public function run(): void
     {
         if (Brand::query()->exists()) {
             return;
         }
+
+        $this->rate = Setting::exchangeRate();
+
+        $this->seedTreasuries();
 
         $order = 0;
 
@@ -44,6 +52,12 @@ class LedgerSeeder extends Seeder
                     'url' => $url ? 'https://'.ltrim($url, '/') : null,
                     'budget' => $budget,
                     'spent' => $spent,
+                    'exchange_rate' => $this->rate,
+                    'status' => match (true) {
+                        (float) $spent <= 0 => AdEntry::STATUS_PAUSED,
+                        (float) $spent >= (float) $budget => AdEntry::STATUS_COMPLETED,
+                        default => AdEntry::STATUS_ACTIVE,
+                    },
                     'period_from' => $from,
                     'period_to' => $to,
                     'note' => $note,
@@ -54,13 +68,37 @@ class LedgerSeeder extends Seeder
         $this->seedPayments();
     }
 
+    private function seedTreasuries(): void
+    {
+        Treasury::create([
+            'name' => 'خزينة المصرف',
+            'type' => 'bank',
+            'opening_balance' => 0,
+            'sort_order' => 1,
+            'notes' => 'الدفعات المستلمة عبر الحساب المصرفي.',
+        ]);
+
+        Treasury::create([
+            'name' => 'خزينة الكاش',
+            'type' => 'cash',
+            'opening_balance' => 0,
+            'sort_order' => 2,
+            'notes' => 'الدفعات المستلمة نقداً.',
+        ]);
+    }
+
     private function seedPayments(): void
     {
+        $bank = Treasury::query()->where('type', 'bank')->first();
+        $cash = Treasury::query()->where('type', 'cash')->first();
+
         $general = Payment::create([
             'brand_id' => null,
+            'treasury_id' => $bank?->id,
             'label' => 'دفعة أولى',
             'amount' => 500,
             'currency' => 'USD',
+            'exchange_rate' => $this->rate,
             'paid_at' => Carbon::create(2026, 9, 1),
             'note' => 'دفعة مستلمة من العميل تغطي صفحات فلافل القدس وفرع الزين.',
         ]);
@@ -72,9 +110,11 @@ class LedgerSeeder extends Seeder
         if ($tuna) {
             Payment::create([
                 'brand_id' => $tuna->id,
+                'treasury_id' => $cash?->id,
                 'label' => 'دفعة أولى',
                 'amount' => 640,
                 'currency' => 'USD',
+                'exchange_rate' => $this->rate,
                 'paid_at' => Carbon::create($this->year, 1, 15),
                 'note' => 'دفعة أولى لصفحة تونة ساندويتش.',
             ]);

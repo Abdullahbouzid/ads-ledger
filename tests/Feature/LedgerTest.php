@@ -23,20 +23,35 @@ class LedgerTest extends TestCase
     {
         $brand = Brand::factory()->create();
 
-        AdEntry::factory()->for($brand)->create(['budget' => 100, 'spent' => 80]);
-        AdEntry::factory()->for($brand)->create(['budget' => 50, 'spent' => 20]);
+        AdEntry::factory()->for($brand)->create(['budget' => 100, 'spent' => 80, 'exchange_rate' => 5]);
+        AdEntry::factory()->for($brand)->create(['budget' => 50, 'spent' => 20, 'exchange_rate' => 5]);
 
-        Payment::factory()->create(['brand_id' => $brand->id, 'amount' => 50, 'currency' => 'USD']);
-        Payment::factory()->create(['brand_id' => $brand->id, 'amount' => 132000, 'currency' => 'IQD']);
+        Payment::factory()->create(['brand_id' => $brand->id, 'amount' => 50, 'currency' => 'USD', 'exchange_rate' => 5]);
+        Payment::factory()->create(['brand_id' => $brand->id, 'amount' => 100, 'currency' => 'LYD', 'exchange_rate' => 5]);
 
         $totals = $this->ledger()->totals($brand->id);
 
         $this->assertSame(150.0, $totals->budget);
         $this->assertSame(100.0, $totals->spent);
         $this->assertSame(2, $totals->entries);
-        $this->assertSame(150.0, $totals->paid());
-        $this->assertSame(-50.0, $totals->remainingUsd());
-        $this->assertSame(1320, $totals->rate);
+        $this->assertSame(70.0, $totals->paid());
+        $this->assertSame(30.0, $totals->remainingUsd());
+        $this->assertSame(500.0, $totals->spentLyd);
+        $this->assertSame(350.0, $totals->paidInLyd());
+        $this->assertSame(150.0, $totals->remainingLyd());
+    }
+
+    public function test_each_entry_keeps_its_own_exchange_rate(): void
+    {
+        $brand = Brand::factory()->create();
+
+        AdEntry::factory()->for($brand)->create(['spent' => 10, 'exchange_rate' => 4.5]);
+        AdEntry::factory()->for($brand)->create(['spent' => 10, 'exchange_rate' => 6]);
+
+        $totals = $this->ledger()->totals($brand->id);
+
+        $this->assertSame(20.0, $totals->spent);
+        $this->assertSame(105.0, $totals->spentLyd);
     }
 
     public function test_it_filters_by_period_start_date(): void
@@ -83,12 +98,20 @@ class LedgerTest extends TestCase
 
     public function test_it_uses_the_exchange_rate_from_settings(): void
     {
-        Setting::put(Setting::EXCHANGE_RATE, '1500');
+        Setting::put(Setting::EXCHANGE_RATE, '5.25');
 
         $totals = $this->ledger()->totals();
 
-        $this->assertSame(1500, $totals->rate);
-        $this->assertSame(1500, Setting::exchangeRate());
+        $this->assertSame(5.25, $totals->rate);
+        $this->assertSame(5.25, Setting::exchangeRate());
+    }
+
+    public function test_entries_without_a_rate_fall_back_to_the_default_rate(): void
+    {
+        $brand = Brand::factory()->create();
+        AdEntry::factory()->for($brand)->create(['spent' => 10, 'exchange_rate' => null]);
+
+        $this->assertSame(48.5, $this->ledger()->totals($brand->id)->spentLyd);
     }
 
     public function test_monthly_spend_returns_one_entry_per_month(): void
