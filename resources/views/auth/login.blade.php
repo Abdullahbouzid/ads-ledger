@@ -42,9 +42,7 @@
             </div>
         </div>
 
-        <div class="small" style="color:#7f9bbd">
-            © {{ now()->year }} {{ \App\Models\Setting::companyName() }}
-        </div>
+        <div class="small" style="color:#7f9bbd">© {{ now()->year }} {{ \App\Models\Setting::companyName() }}</div>
     </section>
 
     <section class="auth-panel">
