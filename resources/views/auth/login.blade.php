@@ -4,12 +4,6 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-<<<<<<< HEAD
-    <title>تسجيل الدخول · {{ \App\Models\Setting::companyName() }}</title>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
- <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
-
-=======
     <title>{{ __('تسجيل الدخول') }} · {{ \App\Models\Setting::companyName() }}</title>
     <script>
         (function () {
@@ -25,7 +19,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
->>>>>>> refs/remotes/origin/main
 </head>
 <body>
 <div class="auth-wrap">
@@ -39,16 +32,8 @@
         </div>
 
         <div>
-<<<<<<< HEAD
-            <h1>كل حملاتك الإعلانية في لوحة واحدة</h1>
-            <p>
-                سجّل مصاريف كل صفحة، تابع الدفعات المستلمة،
-                واعرف المتبقي بالدولار والدينار في أي وقت.
-            </p>
-=======
             <h1>{{ __('كل حملاتك الإعلانية في لوحة واحدة') }}</h1>
             <p>{{ __('سجّل مصاريف كل صفحة، تابع الدفعات المستلمة، واعرف المتبقي بالدولار والدينار في أي وقت.') }}</p>
->>>>>>> refs/remotes/origin/main
 
             <div class="bullets">
                 <div><span>1</span> {{ __('إعلانات مرتبطة بكل صفحة مع الفترة والمبلغ النهائي') }}</div>
@@ -90,33 +75,6 @@
                 @csrf
 
                 <div class="field">
-<<<<<<< HEAD
-                    <label class="label" for="email">البريد الإلكتروني</label>
-                    <input
-                        class="input ltr"
-                        id="email"
-                        type="email"
-                        name="email"
-                        value="{{ old('email') }}"
-                        required
-                        autofocus
-                        autocomplete="username"
-                        placeholder="admin@example.com"
-                    >
-                </div>
-
-                <div class="field mt-2">
-                    <label class="label" for="password">كلمة المرور</label>
-                    <input
-                        class="input ltr"
-                        id="password"
-                        type="password"
-                        name="password"
-                        required
-                        autocomplete="current-password"
-                        placeholder="••••••••"
-                    >
-=======
                     <label class="label" for="email">{{ __('البريد الإلكتروني') }}</label>
                     <input class="input ltr" id="email" type="email" name="email" value="{{ old('email') }}"
                            required autofocus autocomplete="username" placeholder="admin@example.com">
@@ -126,42 +84,20 @@
                     <label class="label" for="password">{{ __('كلمة المرور') }}</label>
                     <input class="input ltr" id="password" type="password" name="password"
                            required autocomplete="current-password" placeholder="••••••••">
->>>>>>> refs/remotes/origin/main
                 </div>
 
                 <div class="mt-2" style="display:flex;align-items:center;gap:8px">
                     <input type="checkbox" name="remember" id="remember" value="1">
-<<<<<<< HEAD
-                    <label class="small muted" for="remember">
-                        تذكرني على هذا الجهاز
-                    </label>
-                </div>
-
-                <button
-                    type="submit"
-                    class="btn btn-primary mt-2"
-                    style="width:100%;justify-content:center"
-                >
-                    دخول إلى اللوحة
-=======
                     <label class="small muted" for="remember">{{ __('تذكرني على هذا الجهاز') }}</label>
                 </div>
 
                 <button type="submit" class="btn btn-primary mt-2" style="width:100%;justify-content:center">
                     {{ __('دخول إلى اللوحة') }}
->>>>>>> refs/remotes/origin/main
                 </button>
             </form>
 
             <div class="demo-hint">
-<<<<<<< HEAD
-                بيانات تجريبية:
-                <code>admin@example.com</code>
-                /
-                <code>password</code>
-=======
                 {{ __('بيانات تجريبية') }}: <code>admin@example.com</code> / <code>password</code>
->>>>>>> refs/remotes/origin/main
             </div>
         </div>
     </section>
