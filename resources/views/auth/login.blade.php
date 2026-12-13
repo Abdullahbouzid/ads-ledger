@@ -4,10 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>تسجيل الدخول · {{ \App\Models\Setting::companyName() }}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
  <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
+
 </head>
 <body>
 <div class="auth-wrap">
@@ -22,7 +21,10 @@
 
         <div>
             <h1>كل حملاتك الإعلانية في لوحة واحدة</h1>
-            <p>سجّل مصاريف كل صفحة، تابع الدفعات المستلمة، واعرف المتبقي بالدولار والدينار في أي وقت.</p>
+            <p>
+                سجّل مصاريف كل صفحة، تابع الدفعات المستلمة،
+                واعرف المتبقي بالدولار والدينار في أي وقت.
+            </p>
 
             <div class="bullets">
                 <div><span>1</span> إعلانات مرتبطة بكل صفحة مع الفترة والمبلغ النهائي</div>
@@ -31,7 +33,9 @@
             </div>
         </div>
 
-        <div class="small" style="color:#7f9bbd">© {{ now()->year }} {{ \App\Models\Setting::companyName() }}</div>
+        <div class="small" style="color:#7f9bbd">
+            © {{ now()->year }} {{ \App\Models\Setting::companyName() }}
+        </div>
     </section>
 
     <section class="auth-panel">
@@ -51,28 +55,53 @@
 
                 <div class="field">
                     <label class="label" for="email">البريد الإلكتروني</label>
-                    <input class="input ltr" id="email" type="email" name="email" value="{{ old('email') }}"
-                           required autofocus autocomplete="username" placeholder="admin@example.com">
+                    <input
+                        class="input ltr"
+                        id="email"
+                        type="email"
+                        name="email"
+                        value="{{ old('email') }}"
+                        required
+                        autofocus
+                        autocomplete="username"
+                        placeholder="admin@example.com"
+                    >
                 </div>
 
                 <div class="field mt-2">
                     <label class="label" for="password">كلمة المرور</label>
-                    <input class="input ltr" id="password" type="password" name="password"
-                           required autocomplete="current-password" placeholder="••••••••">
+                    <input
+                        class="input ltr"
+                        id="password"
+                        type="password"
+                        name="password"
+                        required
+                        autocomplete="current-password"
+                        placeholder="••••••••"
+                    >
                 </div>
 
                 <div class="mt-2" style="display:flex;align-items:center;gap:8px">
                     <input type="checkbox" name="remember" id="remember" value="1">
-                    <label class="small muted" for="remember">تذكرني على هذا الجهاز</label>
+                    <label class="small muted" for="remember">
+                        تذكرني على هذا الجهاز
+                    </label>
                 </div>
 
-                <button type="submit" class="btn btn-primary mt-2" style="width:100%;justify-content:center">
+                <button
+                    type="submit"
+                    class="btn btn-primary mt-2"
+                    style="width:100%;justify-content:center"
+                >
                     دخول إلى اللوحة
                 </button>
             </form>
 
             <div class="demo-hint">
-                بيانات تجريبية: <code>admin@example.com</code> / <code>password</code>
+                بيانات تجريبية:
+                <code>admin@example.com</code>
+                /
+                <code>password</code>
             </div>
         </div>
     </section>

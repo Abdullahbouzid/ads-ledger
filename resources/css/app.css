@@ -9,3 +9,106 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
+@layer components {
+    body {
+        margin: 0;
+        background: #f5f7fb;
+        color: #172033;
+        font-family: Arial, sans-serif;
+    }
+
+    .auth-wrap {
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: 42% 58%;
+    }
+
+    .auth-art {
+        padding: 48px;
+        color: white;
+        background: linear-gradient(135deg, #0f2747, #1769aa);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .auth-panel {
+        display: grid;
+        place-items: center;
+        padding: 32px;
+        background: #f8fafc;
+    }
+
+    .auth-card {
+        width: min(420px, 100%);
+        padding: 32px;
+        border-radius: 20px;
+        background: white;
+        box-shadow: 0 12px 40px #102a4318;
+    }
+
+    .field { margin-top: 18px; }
+    .label { display: block; margin-bottom: 7px; font-weight: 600; }
+    .input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 12px 14px;
+        border: 1px solid #d7dee8;
+        border-radius: 10px;
+        background: white;
+    }
+
+    .btn {
+        border: 0;
+        border-radius: 10px;
+        padding: 12px 18px;
+        cursor: pointer;
+    }
+
+    .btn-primary {
+        color: white;
+        background: #1769aa;
+    }
+
+    .sidebar {
+        background: #102a43;
+        color: white;
+        min-height: 100vh;
+        padding: 24px;
+    }
+
+    .nav-link {
+        display: flex;
+        gap: 10px;
+        padding: 12px;
+        margin: 5px 0;
+        color: #d9e6f2;
+        text-decoration: none;
+        border-radius: 8px;
+    }
+
+    .nav-link.active,
+    .nav-link:hover {
+        color: white;
+        background: #1769aa;
+    }
+
+    .main { min-height: 100vh; }
+    .topbar {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 22px 30px;
+        background: white;
+        border-bottom: 1px solid #e5eaf0;
+    }
+
+    .content { padding: 30px; }
+    .spacer { flex: 1; }
+
+    @media (max-width: 800px) {
+        .auth-wrap { display: block; }
+        .auth-art { min-height: 260px; }
+        .sidebar { min-height: auto; }
+    }
+}
