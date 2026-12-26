@@ -103,23 +103,48 @@ class Ledger
     }
 
     /**
-     * Cash boxes with their collected payments.
+     * Treasuries with their balances, charge/deduct totals and payment activity.
      *
-     * @return Collection<int, array{treasury: Treasury, payments: int, usd: float, lyd: float, balance: float}>
+     * @return Collection<int, array<string, mixed>>
      */
     public function treasuries(): Collection
     {
         return Treasury::query()
             ->ordered()
-            ->with(['payments' => fn ($query) => $query->orderByDesc('paid_at')])
+            ->with([
+                'payments' => fn ($query) => $query->orderByDesc('paid_at'),
+                'settlementPayments' => fn ($query) => $query->orderByDesc('paid_at'),
+                'transactions' => fn ($query) => $query->orderByDesc('occurred_at')->orderByDesc('id'),
+                'transactions.payment.brand',
+            ])
             ->get()
-            ->map(fn (Treasury $treasury) => [
-                'treasury' => $treasury,
-                'payments' => $treasury->payments->count(),
-                'usd' => $treasury->totalUsd(),
-                'lyd' => $treasury->totalLyd(),
-                'balance' => $treasury->balanceLyd(),
-            ]);
+            ->map(function (Treasury $treasury): array {
+                $payments = $treasury->payments
+                    ->merge($treasury->settlementPayments)
+                    ->unique('id')
+                    ->sortByDesc('paid_at')
+                    ->values();
+
+                return [
+                    'treasury' => $treasury,
+                    'payments' => $payments->count(),
+                    'payment_rows' => $payments,
+                    'movements' => $treasury->transactions->count(),
+                    'currency' => $treasury->currency,
+                    'usd' => $treasury->balanceUsd(),
+                    'lyd' => $treasury->balanceLyd(),
+                    'balance' => $treasury->balance(),
+                    'balance_usd' => $treasury->balanceUsd(),
+                    'balance_lyd' => $treasury->balanceLyd(),
+                    'deposits' => $treasury->deposits(),
+                    'withdrawals' => $treasury->withdrawals(),
+                    'month_deposits' => $treasury->monthDeposits(),
+                    'month_withdrawals' => $treasury->monthWithdrawals(),
+                    'collected_usd' => $treasury->collectedUsd(),
+                    'collected_lyd' => $treasury->collectedLyd(),
+                    'status' => $treasury->status,
+                ];
+            });
     }
 
     /**

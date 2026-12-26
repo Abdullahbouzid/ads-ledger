@@ -224,6 +224,21 @@ h1, h2, h3, h4 { margin: 0; font-weight: 700; line-height: 1.35; }
 
 .filter-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
 .filter-bar .field { min-width: 150px; }
+/* ---------- Payment preview (page remaining / card & cash effects) ---------- */
+.pv-panel {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 16px;
+    background: var(--surface-2); border: 1px dashed var(--line-strong);
+    border-radius: 14px; padding: 14px 16px;
+}
+.pv-item { display: grid; gap: 2px; }
+.pv-item span { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+.pv-item strong {
+    font-size: 16px; font-weight: 800; direction: ltr; unicode-bidi: isolate;
+    font-variant-numeric: tabular-nums;
+}
+.pv-item strong.pv-strong { font-size: 19px; }
+.pv-note { margin-top: 8px; font-size: 12px; color: var(--muted); }
+
 
 /* ---------- Tables ---------- */
 .table-wrap { overflow-x: auto; }
@@ -605,8 +620,9 @@ h1, h2, h3, h4 { margin: 0; font-weight: 700; line-height: 1.35; }
     .no-print, .filter-bar, .page-head .actions, .btn, .pagination, .flash,
     .sidebar, .topbar, .menu-toggle { display: none !important; }
 
-    /* سعر الصرف يُخفى في الطباعة */
-    .col-rate { display: none !important; }
+    /* سعر الصرف والقيمة بالدينار يُخفيان في الطباعة */
+    .col-rate, .col-lyd { display: none !important; }
+    .stat-hint { display: none !important; }
 
     .print-head {
         display: block; margin: 0 0 12px; padding-bottom: 8px;
@@ -638,4 +654,66 @@ h1, h2, h3, h4 { margin: 0; font-weight: 700; line-height: 1.35; }
 }
 @media print {
     .print-keep { break-inside: avoid; page-break-inside: avoid; }
+}
+
+/* ---------- Exchange rate / dinar columns ---------- */
+.table th.col-rate, .table td.col-rate { text-align: center; }
+.table td.col-rate { font-weight: 800; color: var(--ink); font-size: 13px; }
+.table th.col-lyd, .table td.col-lyd { text-align: center; white-space: nowrap; }
+
+/* ---------- Amount tones ---------- */
+.pos { color: var(--green); }
+.neg { color: var(--red); }
+.money.pos, .money.neg { font-weight: 800; }
+
+/* ---------- Vault cards (treasuries + dashboard) ---------- */
+.vault-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 420px)); gap: 16px; }
+.vault-grid--fill { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.vault-card {
+    position: relative; overflow: hidden; border-radius: 18px; padding: 18px 20px;
+    display: grid; gap: 6px; color: #f8fbff;
+    background: linear-gradient(140deg, #0f2a4a 0%, #17396a 55%, #1f4d8f 100%);
+    box-shadow: 0 18px 36px -24px rgba(9, 24, 45, .85);
+    border: 1px solid rgba(255, 255, 255, .06);
+}
+.vault-card--cash { background: linear-gradient(140deg, #0f3b2e 0%, #14603f 55%, #1c7d4f 100%); }
+.vault-card.is-off { filter: saturate(.45); opacity: .75; }
+.vault-card::after {
+    content: ""; position: absolute; inset-inline-end: -40px; top: -60px;
+    width: 190px; height: 190px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, .16), transparent 62%);
+    pointer-events: none;
+}
+.vc-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.vc-chip {
+    display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800;
+    letter-spacing: .04em; text-transform: uppercase; color: rgba(255, 255, 255, .92);
+    background: rgba(255, 255, 255, .13); border-radius: 999px; padding: 5px 12px;
+}
+.vc-chip svg { width: 15px; height: 15px; }
+.vault-card .badge { box-shadow: 0 0 0 1px rgba(255, 255, 255, .16); }
+.vc-currency { font-size: 11.5px; letter-spacing: .04em; color: #a7c4e6; font-weight: 700; }
+.vc-name { font-size: 14px; font-weight: 700; color: rgba(255, 255, 255, .86); margin-top: 4px; }
+.vc-balance { font-size: 30px; font-weight: 800; direction: ltr; text-align: start; letter-spacing: -.02em; }
+.vc-balance-sub { font-size: 12.5px; color: rgba(255, 255, 255, .7); direction: ltr; text-align: start; }
+.vc-rows {
+    display: grid; gap: 6px; margin-top: 8px; padding-top: 12px;
+    border-top: 1px dashed rgba(255, 255, 255, .22);
+}
+.vc-rows div { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: rgba(255, 255, 255, .74); }
+.vc-rows strong { color: #fff; direction: ltr; font-weight: 800; }
+.vc-rows .pos { color: #6ee7a8; }
+.vc-rows .neg { color: #ffb4b4; }
+.vc-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.vc-actions .btn {
+    background: rgba(255, 255, 255, .16); color: #fff; border: 1px solid rgba(255, 255, 255, .22);
+    box-shadow: none; font-size: 12.5px; padding: 6px 12px;
+}
+.vc-actions .btn:hover { background: rgba(255, 255, 255, .28); color: #fff; }
+.vc-actions .btn svg { width: 15px; height: 15px; }
+
+[data-theme="dark"] .vault-card { box-shadow: 0 18px 36px -26px rgba(0, 0, 0, .9); }
+
+@media print {
+    .vault-card { box-shadow: none; }
 }

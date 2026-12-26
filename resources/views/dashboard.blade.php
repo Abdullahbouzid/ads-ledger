@@ -207,26 +207,45 @@
         <div class="card">
             <div class="card-head">
                 <div>
-                    <div class="card-title">{{ __('الخزائن') }}</div>
-                    <div class="card-sub">{{ __('الدفعات المستلمة موزعة على وسائل الدفع') }}</div>
+                    <div class="card-title">{{ __('الخزائن وبطاقات الدفع') }}</div>
+                    <div class="card-sub">{{ __('كل خزينة بعملتها مع الشحن والخصم لنفس الشهر') }}</div>
                 </div>
                 <div class="actions">
                     <a class="btn btn-ghost btn-sm" href="{{ route('treasuries.index') }}">{{ __('إدارة الخزائن') }}</a>
                 </div>
             </div>
             <div class="card-body">
-                <div class="grid-2">
+                <div class="vault-grid vault-grid--fill">
                     @foreach ($treasuries as $row)
-                        <div class="treasury-tile">
-                            <div class="tt-head">
-                                <span class="tt-icon"><x-icon :name="$row['treasury']->icon" /></span>
-                                <div>
-                                    <div class="tt-name">{{ $row['treasury']->name }}</div>
-                                    <div class="tt-meta">{{ $row['treasury']->type_label }} · {{ __(':count دفعة', ['count' => num($row['payments'])]) }}</div>
-                                </div>
+                        <div class="vault-card vault-card--{{ $row['treasury']->type }} {{ $row['status'] === 'inactive' ? 'is-off' : '' }}">
+                            <div class="vc-top">
+                                <span class="vc-chip">
+                                    <x-icon :name="$row['treasury']->icon" />
+                                    <span>{{ $row['treasury']->type === 'bank' ? 'MasterCard' : __('كاش') }}</span>
+                                </span>
+                                <span class="badge {{ $row['treasury']->status_tone }}">{{ $row['treasury']->status_label }}</span>
                             </div>
-                            <div class="tt-value">{{ lyd($row['balance']) }}</div>
-                            <div class="tt-sub">{{ usd($row['usd']) }} {{ __('مُحصّلة') }}</div>
+                            <div class="vc-name">{{ $row['treasury']->name }} · {{ __('الدفعات: :count', ['count' => num($row['payments'])]) }}</div>
+                            <div class="vc-currency">{{ $row['treasury']->currency_label }}</div>
+                            <div class="vc-balance">{{ $row['treasury']->money($row['balance']) }}</div>
+                            <div class="vc-balance-sub">
+                                {{ __('ما يعادلها') }}
+                                {{ $row['treasury']->isUsd() ? lyd($row['balance_lyd']) : usd($row['balance_usd']) }}
+                            </div>
+                            <div class="vc-rows">
+                                <div><span>{{ __('مشحون هذا الشهر') }}</span><strong class="pos">{{ $row['month_deposits'] > 0 ? '+' : '' }}{{ $row['treasury']->money($row['month_deposits']) }}</strong></div>
+                                <div><span>{{ __('مخصوم هذا الشهر') }}</span><strong class="neg">{{ $row['month_withdrawals'] > 0 ? '-' : '' }}{{ $row['treasury']->money($row['month_withdrawals']) }}</strong></div>
+                            </div>
+                            <div class="vc-actions">
+                                <a class="btn btn-sm"
+                                   href="{{ route('treasuries.index', ['treasury' => $row['treasury']->id, 'op' => 'deposit']) }}#tx-form">
+                                    <x-icon name="plus" /> {{ __('شحن') }}
+                                </a>
+                                <a class="btn btn-sm"
+                                   href="{{ route('treasuries.index', ['treasury' => $row['treasury']->id, 'op' => 'withdraw']) }}#tx-form">
+                                    <x-icon name="external" /> {{ __('خصم') }}
+                                </a>
+                            </div>
                         </div>
                     @endforeach
                 </div>

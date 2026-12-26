@@ -66,6 +66,7 @@ class LedgerSeeder extends Seeder
         }
 
         $this->seedPayments();
+        $this->seedTreasuryTransactions();
     }
 
     private function seedTreasuries(): void
@@ -73,17 +74,19 @@ class LedgerSeeder extends Seeder
         Treasury::create([
             'name' => 'خزينة المصرف',
             'type' => 'bank',
+            'currency' => 'USD',
             'opening_balance' => 0,
             'sort_order' => 1,
-            'notes' => 'الدفعات المستلمة عبر الحساب المصرفي.',
+            'notes' => 'بطاقة ماستر كارد بالدولار: تُخصم منها مصاريف الإعلانات.',
         ]);
 
         Treasury::create([
             'name' => 'خزينة الكاش',
             'type' => 'cash',
+            'currency' => 'LYD',
             'opening_balance' => 0,
             'sort_order' => 2,
-            'notes' => 'الدفعات المستلمة نقداً.',
+            'notes' => 'النقد بالدينار الليبي: تُشحن بقيمة الدفعات.',
         ]);
     }
 
@@ -92,31 +95,64 @@ class LedgerSeeder extends Seeder
         $bank = Treasury::query()->where('type', 'bank')->first();
         $cash = Treasury::query()->where('type', 'cash')->first();
 
-        $general = Payment::create([
-            'brand_id' => null,
-            'treasury_id' => $bank?->id,
-            'label' => 'دفعة أولى',
-            'amount' => 500,
-            'currency' => 'USD',
-            'exchange_rate' => $this->rate,
-            'paid_at' => Carbon::create(2026, 9, 1),
-            'note' => 'دفعة مستلمة من العميل تغطي صفحات فلافل القدس وفرع الزين.',
-        ]);
-
-        $general->forceFill(['created_at' => now(), 'updated_at' => now()])->save();
-
         $tuna = Brand::query()->where('name', 'TUNA SANDWICH')->first();
+        $falafel = Brand::query()->where('name', 'فلافل القدس')->first();
+
+        if ($falafel) {
+            Payment::create([
+                'brand_id' => $falafel->id,
+                'treasury_id' => $bank?->id,
+                'settlement_treasury_id' => $cash?->id,
+                'label' => 'دفعة أولى',
+                'amount' => 500,
+                'currency' => 'USD',
+                'exchange_rate' => $this->rate,
+                'paid_at' => Carbon::create(2026, 9, 1),
+                'note' => 'دفعة مستلمة من العميل تغطي صفحات فلافل القدس وفرع الزين.',
+            ]);
+        }
 
         if ($tuna) {
             Payment::create([
                 'brand_id' => $tuna->id,
-                'treasury_id' => $cash?->id,
+                'treasury_id' => $bank?->id,
+                'settlement_treasury_id' => $cash?->id,
                 'label' => 'دفعة أولى',
                 'amount' => 640,
                 'currency' => 'USD',
                 'exchange_rate' => $this->rate,
                 'paid_at' => Carbon::create($this->year, 1, 15),
                 'note' => 'دفعة أولى لصفحة تونة ساندويتش.',
+            ]);
+        }
+    }
+
+    private function seedTreasuryTransactions(): void
+    {
+        $bank = Treasury::query()->where('type', 'bank')->first();
+        $cash = Treasury::query()->where('type', 'cash')->first();
+
+        $month = Carbon::now()->startOfMonth();
+
+        $rows = [
+            [$bank, 'deposit', 2000, 'USD', Carbon::create(2026, 9, 5), 'شحن بطاقة ماستر كارد لبدء الحملات.'],
+            [$bank, 'deposit', 400, 'USD', $month->copy()->addDays(2), 'شحن رصيد البطاقة لشهر جديد.'],
+            [$bank, 'withdraw', 150, 'USD', $month->copy()->addDays(9), 'خصم مصروف حملات الشهر من البطاقة.'],
+            [$cash, 'deposit', 500, 'LYD', Carbon::create($this->year, 1, 10), 'شحن الخزينة النقدية.'],
+        ];
+
+        foreach ($rows as [$treasury, $type, $amount, $currency, $date, $note]) {
+            if (! $treasury) {
+                continue;
+            }
+
+            $treasury->transactions()->create([
+                'type' => $type,
+                'amount' => $amount,
+                'currency' => $currency,
+                'exchange_rate' => $this->rate,
+                'occurred_at' => $date,
+                'note' => $note,
             ]);
         }
     }

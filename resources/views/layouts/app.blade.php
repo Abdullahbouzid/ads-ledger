@@ -119,5 +119,6 @@
         try { localStorage.setItem('theme', next); } catch (e) {}
     };
 </script>
+@stack('scripts')
 </body>
 </html>

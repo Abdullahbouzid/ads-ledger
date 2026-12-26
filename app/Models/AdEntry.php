@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\AdEntryFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -9,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AdEntry extends Model
 {
-    /** @use HasFactory<\Database\Factories\AdEntryFactory> */
+    /** @use HasFactory<AdEntryFactory> */
     use HasFactory;
 
     public const STATUS_ACTIVE = 'active';

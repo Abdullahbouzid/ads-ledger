@@ -24,7 +24,17 @@
         </div>
 
         <div class="field">
-            <label class="label" for="opening_balance">{{ __('الرصيد الافتتاحي (د.ل)') }}</label>
+            <label class="label" for="currency">{{ __('عملة الخزينة') }}</label>
+            <select class="select" id="currency" name="currency" required>
+                <option value="USD" @selected(old('currency', $treasury->currency ?? 'USD') === 'USD')>{{ __('دولار أمريكي (USD)') }}</option>
+                <option value="LYD" @selected(old('currency', $treasury->currency) === 'LYD')>{{ __('دينار ليبي (LYD)') }}</option>
+            </select>
+            <div class="muted small">{{ __('تُعرض أرصدة الخزينة وحركاتها بهذه العملة') }}</div>
+            @error('currency') <div class="error">{{ $message }}</div> @enderror
+        </div>
+
+        <div class="field">
+            <label class="label" for="opening_balance">{{ __('الرصيد الافتتاحي (بعملة الخزينة)') }}</label>
             <input class="input num" id="opening_balance" name="opening_balance" type="number" step="0.01" min="0"
                    value="{{ old('opening_balance', $treasury->opening_balance ?? 0) }}">
             @error('opening_balance') <div class="error">{{ $message }}</div> @enderror

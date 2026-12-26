@@ -2,19 +2,25 @@
 
 namespace App\Models;
 
+use App\Services\TreasuryEffects;
+use Database\Factories\PaymentFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Payment extends Model
 {
-    /** @use HasFactory<\Database\Factories\PaymentFactory> */
+    /** @use HasFactory<PaymentFactory> */
     use HasFactory;
 
     public const CURRENCIES = ['USD', 'LYD'];
 
-    protected $fillable = ['brand_id', 'treasury_id', 'label', 'amount', 'currency', 'exchange_rate', 'paid_at', 'note'];
+    protected $fillable = [
+        'brand_id', 'treasury_id', 'settlement_treasury_id',
+        'label', 'amount', 'currency', 'exchange_rate', 'paid_at', 'note',
+    ];
 
     protected function casts(): array
     {
@@ -30,9 +36,27 @@ class Payment extends Model
         return $this->belongsTo(Brand::class);
     }
 
+    /** Card treasury charged with the dollar amount. */
     public function treasury(): BelongsTo
     {
         return $this->belongsTo(Treasury::class);
+    }
+
+    /** Cash treasury credited with the dinar value. */
+    public function settlementTreasury(): BelongsTo
+    {
+        return $this->belongsTo(Treasury::class, 'settlement_treasury_id');
+    }
+
+    public function treasuryTransactions(): HasMany
+    {
+        return $this->hasMany(TreasuryTransaction::class);
+    }
+
+    protected static function booted(): void
+    {
+        static::saved(fn (Payment $payment) => app(TreasuryEffects::class)->sync($payment));
+        static::deleted(fn (Payment $payment) => app(TreasuryEffects::class)->clear($payment));
     }
 
     public function scopeBetween(Builder $query, ?string $from, ?string $to): Builder
