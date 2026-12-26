@@ -338,5 +338,4 @@
     };
 </script>
 </body>
-</html>
-<?php /**PATH /home/u248377748/domains/famous-olivedrab-cobra-62.hostingersite.com/public_html/resources/views/layouts/app.blade.php ENDPATH**/ ?>
+</html><?php /**PATH /home/u248377748/domains/famous-olivedrab-cobra-62.hostingersite.com/public_html/resources/views/layouts/app.blade.php ENDPATH**/ ?>
