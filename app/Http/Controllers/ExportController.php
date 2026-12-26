@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\AdEntry;
 use App\Models\Payment;
+use App\Services\ReportBuilder;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ExportController extends Controller
@@ -31,7 +33,7 @@ class ExportController extends Controller
             'ad-entries-'.now()->format('Y-m-d').'.csv',
             [
                 __('الصفحة'), __('الإعلان'), __('الرابط'), __('القيمة'), __('القيمة النهائية'),
-                __('سعر الصرف'), __('القيمة بالدينار'), __('الحالة'), __('من'), __('إلى'), __('ملاحظات'),
+                __('الحالة'), __('من'), __('إلى'), __('ملاحظات'),
             ],
             $entries->map(fn (AdEntry $entry) => [
                 $entry->brand?->name,
@@ -39,8 +41,6 @@ class ExportController extends Controller
                 $entry->url,
                 number_format((float) $entry->budget, 2, '.', ''),
                 number_format((float) $entry->spent, 2, '.', ''),
-                number_format($entry->rate(), 4, '.', ''),
-                number_format($entry->spentLyd(), 2, '.', ''),
                 $entry->status_label,
                 $entry->period_from?->format('d/m/Y'),
                 $entry->period_to?->format('d/m/Y'),
@@ -57,7 +57,7 @@ class ExportController extends Controller
             'payments-'.now()->format('Y-m-d').'.csv',
             [
                 __('الصفحة'), __('الخزينة'), __('نوع الدفعة'), __('المبلغ'), __('العملة'),
-                __('سعر الصرف'), __('بالدينار'), __('تاريخ الدفع'), __('ملاحظات'),
+                __('بالدولار'), __('تاريخ الدفع'), __('ملاحظات'),
             ],
             $payments->map(fn (Payment $payment) => [
                 $payment->brand?->name ?? __('الحساب العام'),
@@ -65,12 +65,32 @@ class ExportController extends Controller
                 $payment->label,
                 number_format((float) $payment->amount, 2, '.', ''),
                 $payment->currency,
-                number_format($payment->rate(), 4, '.', ''),
-                number_format($payment->lydAmount(), 2, '.', ''),
+                number_format($payment->usdAmount(), 2, '.', ''),
                 $payment->paid_at?->format('d/m/Y'),
                 $payment->note,
             ]),
         );
+    }
+
+    /**
+     * The page report (monthly matrix + detail) as an Excel-readable sheet, without rate/LYD columns.
+     */
+    public function report(Request $request, ReportBuilder $builder): Response
+    {
+        $filters = $request->validate([
+            'year' => ['nullable', 'integer', 'min:2000', 'max:2100'],
+            'brand' => ['nullable', 'integer', 'exists:brands,id'],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+        ]);
+
+        $data = $builder->build($filters);
+        $name = $data['brand'] ? 'report-'.$data['brand']->id : 'report-all';
+
+        return response()
+            ->view('exports.report-xls', $data)
+            ->header('Content-Type', 'application/vnd.ms-excel; charset=UTF-8')
+            ->header('Content-Disposition', 'attachment; filename="'.$name.'-'.now()->format('Y-m-d').'.xls"');
     }
 
     /**

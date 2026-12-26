@@ -28,6 +28,10 @@ Route::middleware('auth')->group(function (): void {
     Route::resource('entries', AdEntryController::class)->except('show');
     Route::resource('payments', PaymentController::class)->except('show');
     Route::resource('treasuries', TreasuryController::class)->except('show');
+    Route::post('treasuries/{treasury}/transactions', [TreasuryController::class, 'storeTransaction'])
+        ->name('treasuries.transactions.store');
+    Route::delete('treasuries/{treasury}/transactions/{transaction}', [TreasuryController::class, 'destroyTransaction'])
+        ->name('treasuries.transactions.destroy');
 
     Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
 
@@ -36,4 +40,5 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('export/entries', [ExportController::class, 'entries'])->name('export.entries');
     Route::get('export/payments', [ExportController::class, 'payments'])->name('export.payments');
+    Route::get('export/report', [ExportController::class, 'report'])->name('export.report');
 });

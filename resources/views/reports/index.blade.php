@@ -10,7 +10,11 @@
             <div class="page-sub">{{ __('إجمالي المصروف لكل صفحة في كل شهر') }}</div>
         </div>
         <div class="actions no-print">
-            <button class="btn btn-ghost" onclick="window.print()"><x-icon name="print" /> {{ __('طباعة') }}</button>
+            <button class="btn btn-ghost" onclick="window.print()"><x-icon name="print" /> {{ __('طباعة / PDF') }}</button>
+            <a class="btn btn-ghost"
+               href="{{ route('export.report', array_filter(['brand' => $filters['brand'], 'from' => $filters['from'], 'to' => $filters['to'], 'year' => $year])) }}">
+                <x-icon name="download" /> {{ __('تصدير Excel') }}
+            </a>
         </div>
     </div>
 
@@ -104,7 +108,7 @@
                                 <th class="center">{{ $month }}</th>
                             @endforeach
                             <th>{{ __('الإجمالي') }}</th>
-                            <th>{{ __('بالدينار') }}</th>
+                            <th class="col-lyd">{{ __('بالدينار') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -122,7 +126,7 @@
                                     </td>
                                 @endforeach
                                 <td class="money">{{ usd($row['total']) }}</td>
-                                <td class="money">{{ lyd($row['total_lyd']) }}</td>
+                                <td class="money col-lyd">{{ lyd($row['total_lyd']) }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -133,7 +137,7 @@
                                 <td class="center num">{{ $total > 0 ? num($total, 2) : '—' }}</td>
                             @endforeach
                             <td class="money">{{ usd($grandTotal) }}</td>
-                            <td class="money">{{ lyd($grandTotalLyd) }}</td>
+                            <td class="money col-lyd">{{ lyd($grandTotalLyd) }}</td>
                         </tr>
                     </tfoot>
                 </table>
@@ -154,6 +158,10 @@
                     </div>
                 </div>
                 <div class="actions no-print">
+                    <a class="btn btn-ghost btn-sm"
+                       href="{{ route('export.report', ['brand' => $brand->id, 'from' => $rangeFrom, 'to' => $rangeTo]) }}">
+                        <x-icon name="download" /> {{ __('تصدير Excel') }}
+                    </a>
                     <a class="btn btn-ghost btn-sm"
                        href="{{ route('export.entries', ['brand' => $brand->id, 'from' => $rangeFrom, 'to' => $rangeTo]) }}">
                         <x-icon name="download" /> {{ __('تصدير CSV') }}
@@ -177,7 +185,7 @@
                                     <th>{{ __('القيمة') }}</th>
                                     <th>{{ __('القيمة النهائية') }}</th>
                                     <th class="col-rate">{{ __('سعر الصرف') }}</th>
-                                    <th>{{ __('القيمة بالدينار') }}</th>
+                                    <th class="col-lyd">{{ __('القيمة بالدينار') }}</th>
                                     <th>{{ __('الحالة') }}</th>
                                     <th>{{ __('ملاحظات') }}</th>
                                 </tr>
@@ -197,7 +205,7 @@
                                         <td class="money">{{ usd($entry->budget) }}</td>
                                         <td class="money">{{ usd($entry->spent) }}</td>
                                         <td class="num muted col-rate">{{ rate_label($entry->rate()) }}</td>
-                                        <td class="money">{{ lyd($entry->spentLyd()) }}</td>
+                                        <td class="money col-lyd">{{ lyd($entry->spentLyd()) }}</td>
                                         <td><span class="badge {{ $entry->status_tone }}">{{ $entry->status_label }}</span></td>
                                         <td class="muted small">{{ $entry->note }}</td>
                                     </tr>
@@ -209,7 +217,7 @@
                                     <td class="money">{{ usd($entries->sum('budget')) }}</td>
                                     <td class="money">{{ usd($entries->sum('spent')) }}</td>
                                     <td class="col-rate"></td>
-                                    <td class="money">{{ lyd($entries->sum(fn ($e) => $e->spentLyd())) }}</td>
+                                    <td class="money col-lyd">{{ lyd($entries->sum(fn ($e) => $e->spentLyd())) }}</td>
                                     <td colspan="2"></td>
                                 </tr>
                             </tfoot>
@@ -218,7 +226,7 @@
                 @endif
             </div>
             <div class="card-foot small muted no-print">
-                {{ __('عمود سعر الصرف يُخفى تلقائياً عند الطباعة، وتظهر بقية البيانات.') }}
+                {{ __('عند الطباعة أو التصدير يُخفى سعر الصرف والقيمة بالدينار، وتظهر بقية البيانات.') }}
             </div>
         </div>
     @endif

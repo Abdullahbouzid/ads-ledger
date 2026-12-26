@@ -27,9 +27,21 @@ Login: `admin@example.com` / `password` (created by `DatabaseSeeder`).
 - `AdEntry` — إعلان: `brand_id, title, url, budget, spent, exchange_rate, period_from, period_to, note, status`.
   `status` ∈ active|completed|paused|cancelled; `rate()` falls back to `Setting::exchangeRate()`,
   `spentLyd() = spent × rate`.
-- `Payment` — دفعة: `brand_id (nullable = الحساب العام), treasury_id, label, amount, currency (USD|LYD), exchange_rate, paid_at, note`.
-  `lydAmount()`/`usdAmount()` convert with the payment's own rate.
-- `Treasury` — خزينة (وسيلة دفع): `name, slug, type (bank|cash), opening_balance, is_active, sort_order, notes`.
+- `Payment` — دفعة: `brand_id (required in the form), treasury_id (بطاقة الدفع), settlement_treasury_id (خزينة الدينار),
+  label, amount (USD), currency (always USD), exchange_rate, paid_at, note`.
+  `lydAmount() = amount × rate`. `PaymentRequest::prepareForValidation()` forces USD and fills the rate from
+  `Setting::exchangeRate()` when empty; the controller persists the first USD/LYD treasury when the selects are empty.
+  `Payment::booted()` keeps the money in sync: `saved` → `App\Services\TreasuryEffects::sync()` (drops the old rows and
+  recreates them), `deleted` → `clear()`.
+- `Treasury` — خزينة (وسيلة دفع): `name, slug, type (bank|cash), currency (USD|LYD), opening_balance, is_active, sort_order, notes`.
+  `currency` defaults to LYD for cash and USD for bank (set in `booted()`).
+  `balance($currency) = opening + deposits − withdrawals`, all expressed in the requested currency
+  (`balanceUsd()`, `balanceLyd()`); `money()` formats in the treasury's own currency.
+  Payments are **not** added on top of the balance — they already exist as transactions.
+  `status` = inactive|negative|active, with `status_label` / `status_tone` for badges.
+- `TreasuryTransaction` — حركة خزينة: `treasury_id, payment_id (nullable), type (deposit=شحن|withdraw=خصم),
+  source (manual|payment), amount, currency, exchange_rate, occurred_at, note`.
+  `usdAmount()`/`lydAmount()` mirror `Payment`; `is_from_payment` blocks manual deletion (`TreasuryController::destroyTransaction`).
 - `Setting` — key/value; `exchange_rate` is the default rate for new records.
 
 Money rules live in `App\Services\Ledger` and `App\Support\Totals`:
@@ -42,6 +54,21 @@ Money rules live in `App\Services\Ledger` and `App\Support\Totals`:
   `amount` (LYD) or `amount * rate` (USD).
 - `remaining = spent − paid` (the budget is not subtracted); negative means the client overpaid.
 - company totals include payments with `brand_id = NULL` (الحساب العام); per-brand totals do not.
+- treasury balance = `opening + deposits − withdrawals` in the treasury currency; payment-driven
+  movements (خصم USD على البطاقة + شحن LYD إلى الكاش) are rows of `treasury_transactions`.
+
+## Reporting & exports
+- `App\Services\ReportBuilder` builds the monthly report data once for both the screen
+  (`ReportController`) and the Excel export (`ExportController::report`).
+- Print/PDF hides `.col-rate` (سعر الصرف) and `.col-lyd` (القيمة بالدينار) plus `.stat-hint` (LYD hints) via `@media print`.
+- Exports never include the rate or dinar columns: `/export/entries` and `/export/payments` are CSV,
+  `/export/report` is an HTML-table `.xls` (no PhpSpreadsheet needed).
+
+## UI notes
+- `.vault-card` (public/css/app.css) renders treasuries as payment cards: `--bank` (MasterCard) and `--cash`.
+  Used on both the dashboard and `/treasuries`; statuses are shown as badges.
+- `/treasuries` also hosts the charge/deduct form (`#tx-form`) and the movement table.
+- `layouts/app.blade.php` exposes `@stack('scripts')` for page-level scripts.
 
 ## Conventions
 - UI text is written in Arabic and wrapped in `__()`; `lang/en.json` maps the Arabic keys to English

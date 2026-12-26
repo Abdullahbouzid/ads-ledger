@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Payment;
+use App\Models\Setting;
 use App\Models\Treasury;
+use App\Models\TreasuryTransaction;
 use App\Services\Ledger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,14 +20,27 @@ class TreasuryController extends Controller
 
         return view('treasuries.index', [
             'treasuries' => $ledger->treasuries(),
-            'payments' => Payment::query()
-                ->with(['brand', 'treasury'])
+            'transactions' => TreasuryTransaction::query()
+                ->with(['treasury', 'payment.brand'])
                 ->when($treasuryId, fn ($query) => $query->where('treasury_id', $treasuryId))
+                ->latest('occurred_at')
+                ->latest('id')
+                ->limit(50)
+                ->get(),
+            'payments' => Payment::query()
+                ->with(['brand', 'treasury', 'settlementTreasury'])
+                ->when($treasuryId, fn ($query) => $query->where(fn ($q) => $q
+                    ->where('treasury_id', $treasuryId)
+                    ->orWhere('settlement_treasury_id', $treasuryId)))
                 ->latest('paid_at')
                 ->latest('id')
                 ->paginate(20)
                 ->withQueryString(),
             'selected' => $treasuryId,
+            'operation' => in_array($request->query('op'), TreasuryTransaction::TYPES, true)
+                ? $request->query('op')
+                : TreasuryTransaction::DEPOSIT,
+            'defaultRate' => Setting::exchangeRate(),
         ]);
     }
 
@@ -62,6 +77,42 @@ class TreasuryController extends Controller
         return redirect()->route('treasuries.index')->with('status', __('تم حذف الخزينة.'));
     }
 
+    public function storeTransaction(Request $request, Treasury $treasury): RedirectResponse
+    {
+        $data = $request->validate([
+            'type' => ['required', 'string', Rule::in(TreasuryTransaction::TYPES)],
+            'amount' => ['required', 'numeric', 'min:0.01', 'max:999999999'],
+            'currency' => ['required', 'string', Rule::in(TreasuryTransaction::CURRENCIES)],
+            'occurred_at' => ['required', 'date'],
+            'note' => ['nullable', 'string', 'max:500'],
+        ], [], [
+            'type' => __('نوع العملية'),
+            'amount' => __('المبلغ'),
+            'currency' => __('العملة'),
+            'occurred_at' => __('التاريخ'),
+        ]);
+
+        $treasury->transactions()->create($data + ['exchange_rate' => Setting::exchangeRate()]);
+
+        return redirect()
+            ->route('treasuries.index', ['treasury' => $treasury->id])
+            ->with('status', $data['type'] === TreasuryTransaction::DEPOSIT
+                ? __('تم شحن الخزينة.')
+                : __('تم خصم المبلغ من الخزينة.'));
+    }
+
+    public function destroyTransaction(Treasury $treasury, TreasuryTransaction $transaction): RedirectResponse
+    {
+        abort_unless($transaction->treasury_id === $treasury->id, 404);
+        abort_if($transaction->is_from_payment, 403, __('حركة ناتجة عن دفعة: عدّل الدفعة أو احذفها بدلاً من ذلك.'));
+
+        $transaction->delete();
+
+        return redirect()
+            ->route('treasuries.index', ['treasury' => $treasury->id])
+            ->with('status', __('تم حذف الحركة.'));
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -70,6 +121,7 @@ class TreasuryController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'type' => ['required', 'string', Rule::in(Treasury::TYPES)],
+            'currency' => ['nullable', 'string', Rule::in(Treasury::CURRENCIES)],
             'opening_balance' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
             'is_active' => ['nullable', 'boolean'],
@@ -77,9 +129,11 @@ class TreasuryController extends Controller
         ], [], [
             'name' => __('اسم الخزينة'),
             'type' => __('النوع'),
+            'currency' => __('عملة الخزينة'),
             'opening_balance' => __('الرصيد الافتتاحي'),
         ]);
 
+        $data['currency'] = $data['currency'] ?? ($data['type'] === 'cash' ? 'LYD' : 'USD');
         $data['opening_balance'] = $data['opening_balance'] ?? 0;
         $data['sort_order'] = $data['sort_order'] ?? 0;
         $data['is_active'] = $request->boolean('is_active');

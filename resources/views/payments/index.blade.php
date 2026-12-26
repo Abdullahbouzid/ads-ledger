@@ -20,7 +20,7 @@
             <div class="stat-icon"><x-icon name="wallet" /></div>
             <div class="stat-label">{{ __('إجمالي المدفوعات') }}</div>
             <div class="stat-value">{{ usd($totals->paid()) }}</div>
-            <div class="stat-hint">{{ lyd($totals->paidInLyd()) }}</div>
+            <div class="stat-hint">{{ __('شامل دفعات الدينار المحوّلة') }}</div>
         </div>
         <div class="stat">
             <div class="stat-label">{{ __('مدفوع بالدولار') }}</div>
@@ -28,14 +28,14 @@
             <div class="stat-hint">{{ __('قبل التحويل') }}</div>
         </div>
         <div class="stat tone-amber">
-            <div class="stat-label">{{ __('مدفوع بالدينار') }}</div>
-            <div class="stat-value">{{ lyd($totals->paidLyd) }}</div>
-            <div class="stat-hint">{{ __('د.ل') }}</div>
+            <div class="stat-label">{{ __('عدد الدفعات') }}</div>
+            <div class="stat-value">{{ num($payments->total()) }}</div>
+            <div class="stat-hint">{{ __('دفعة مسجلة') }}</div>
         </div>
         <div class="stat {{ $totals->isSettled() ? 'tone-green' : 'tone-red' }}">
             <div class="stat-label">{{ __('المتبقي على العميل') }}</div>
             <div class="stat-value">{{ usd($totals->remainingUsd()) }}</div>
-            <div class="stat-hint">{{ lyd($totals->remainingLyd()) }}</div>
+            <div class="stat-hint">{{ __('المصروف − المدفوع') }}</div>
         </div>
     </div>
 
@@ -90,13 +90,12 @@
                             <tr>
                                 <th>{{ __('الدفعة') }}</th>
                                 <th>{{ __('الصفحة') }}</th>
-                                <th>{{ __('الخزينة') }}</th>
                                 <th>{{ __('المبلغ') }}</th>
                                 <th class="col-rate">{{ __('سعر الصرف') }}</th>
-                                <th>{{ __('بالدولار') }}</th>
-                                <th>{{ __('بالدينار') }}</th>
+                                <th class="col-lyd">{{ __('القيمة بالدينار') }}</th>
+                                <th>{{ __('بطاقة الدفع') }}</th>
+                                <th>{{ __('خزينة الدينار') }}</th>
                                 <th>{{ __('التاريخ') }}</th>
-                                <th>{{ __('ملاحظات') }}</th>
                                 <th></th>
                             </tr>
                         </thead>
@@ -104,16 +103,24 @@
                             @foreach ($payments as $payment)
                                 <tr>
                                     <td><span class="badge badge-blue">{{ $payment->label }}</span></td>
-                                    <td>{{ $payment->brand?->name ?? __('الحساب العام') }}</td>
-                                    <td class="muted small">{{ $payment->treasury?->name ?? '—' }}</td>
-                                    <td class="money">
-                                        {{ $payment->currency === 'LYD' ? lyd($payment->amount) : usd($payment->amount) }}
+                                    <td>
+                                        <div>{{ $payment->brand?->name ?? __('الحساب العام') }}</div>
+                                        @if ($payment->note)
+                                            <div class="muted small">{{ $payment->note }}</div>
+                                        @endif
                                     </td>
+                                    <td class="money">{{ usd($payment->usdAmount()) }}</td>
                                     <td class="num muted col-rate">{{ rate_label($payment->rate()) }}</td>
-                                    <td class="money muted">{{ usd($payment->usdAmount()) }}</td>
-                                    <td class="money">{{ lyd($payment->lydAmount()) }}</td>
+                                    <td class="num muted col-lyd">{{ lyd($payment->lydAmount()) }}</td>
+                                    <td class="muted small">
+                                        <span class="badge badge-gray">{{ $payment->treasury?->currency_short ?? 'USD' }}</span>
+                                        {{ $payment->treasury?->name ?? '—' }}
+                                    </td>
+                                    <td class="muted small">
+                                        <span class="badge badge-gray">{{ $payment->settlementTreasury?->currency_short ?? 'LYD' }}</span>
+                                        {{ $payment->settlementTreasury?->name ?? '—' }}
+                                    </td>
                                     <td class="nowrap muted">{{ $payment->paid_at?->format('d/m/Y') }}</td>
-                                    <td class="muted small">{{ $payment->note }}</td>
                                     <td class="actions">
                                         <a class="btn btn-icon" href="{{ route('payments.edit', $payment) }}">
                                             <x-icon name="edit" />
@@ -130,10 +137,11 @@
                         </tbody>
                         <tfoot>
                             <tr>
-                                <td colspan="5">{{ __('إجمالي المعروض') }}</td>
+                                <td colspan="2">{{ __('إجمالي المعروض') }}</td>
                                 <td class="money">{{ usd($payments->getCollection()->sum(fn ($p) => $p->usdAmount())) }}</td>
-                                <td class="money">{{ lyd($payments->getCollection()->sum(fn ($p) => $p->lydAmount())) }}</td>
-                                <td colspan="3"></td>
+                                <td class="col-rate"></td>
+                                <td class="money col-lyd">{{ lyd($payments->getCollection()->sum(fn ($p) => $p->lydAmount())) }}</td>
+                                <td colspan="4"></td>
                             </tr>
                         </tfoot>
                     </table>
